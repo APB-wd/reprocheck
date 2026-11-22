@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: reprocheck-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      # 若控制台提示该版本不可用，改成下拉列表中最近的 3.11.x / 3.12.x
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        value: sqlite:///./reprocheck.db
+      - key: LLM_API_BASE
+        value: https://api.deepseek.com/v1
+      - key: LLM_MODEL
+        value: deepseek-chat
+      # 密钥与前端域名不在仓库里声明具体值，部署时在控制台手动填写
+      - key: LLM_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
