@@ -3,7 +3,23 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  --color-canvas: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-line: #e5e7eb;
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-primary-soft: #eef2ff;
+  --color-on-primary: #ffffff;
+  --color-ink: #111827;
+  --color-ink-muted: #6b7280;
+  --color-provided: #16a34a;
+  --color-partial: #ea580c;
+  --color-missing: #dc2626;
+  --color-uncertain: #9ca3af;
+  --color-placeholder: var(--color-ink-muted);
+  --color-overlay: rgb(17 24 39 / 0.4);
+  --radius-card: 12px;
+  --radius-control: 8px;
 }
 
 html,
@@ -13,7 +29,7 @@ body,
 }
 
 body {
-  @apply bg-slate-950 text-slate-100 antialiased;
+  @apply bg-canvas text-ink antialiased;
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
     sans-serif;
 }
