@@ -1,13 +1,14 @@
 """大模型调用封装（OpenAI 兼容 /chat/completions）。
 
 原则：只使用环境变量中的密钥；调用失败一律抛出异常，不做任何降级伪造。
+本轮未挂载任何业务路由，后续阶段由 services 层调用。
 """
 
 import time
 
 import httpx
 
-from .config import get_settings
+from ..config import get_settings
 
 
 class LLMNotConfigured(RuntimeError):
