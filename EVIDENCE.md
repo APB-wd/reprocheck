@@ -17,7 +17,7 @@
 | 2026-11-23 | 阶段0 工程骨架 | 待补（当轮会话） | monorepo、FastAPI 分层、CORS、前端 Vite 骨架、render.yaml/vercel.json | — | 无 | 未过 | 无截图、无 health 验证 |
 | 2026-11-24 | P0 骨架收口 | 1888316390643050:413f4766c6ae4d8398984030b66a4b42_6b0281a19fd5a0f1e59a9b6c.6b057e437cd34e74ddef3497.6b057e437cd34e74ddef3496:TraeWork CN.3.4.24.no_sid.no_ppe.T(2026/11/24 20:08:35) | 后端拆 routers/services/schemas/models、请求收口 client.ts、删废弃部署配置、AGENTS.md 落盘 | — | phase0/01-占位页.png | 通过 | Dockerfile 留到 11/30 |
 | 2026-11-24 | P1-a 前端基座 | 1888316390643050:6bab42d80a724fc4ab4bf14cc6a845c1_6b0281a19fd5a0f1e59a9b6c.6b058e0c7cd34e74ddef34e1.6b058e0c7cd34e74ddef34e0:TraeWork CN.3.4.24.no_sid.no_ppe.T(2026/11/24 21:15:56) | 视觉 token、四路由与顶栏、首页、新建审计页、报告/历史占位 | — | phase1/01-首页-375.png、phase1/02-首页-1280.png | 通过 | 报告页与历史页仅占位；未接后端 |
-| 2026-11-25 | P1-b 报告页与历史页 | 待填（本轮会话） | 报告页四区骨架、证据弹窗占位、历史页列表壳与空态 | — | phase1/03-报告-375.png、phase1/04-报告-1280.png、phase1/05-历史-375.png、phase1/06-历史-1280.png | 待验收 | 未接后端与 ECharts；条目表、历史列表均为空态 |
+| 2026-11-25 | P1-b 报告页与历史页 | 1888316390643050:ce84b443713348ca89c34b09b9f61ea8_6b0281a19fd5a0f1e59a9b6c.6b06c497e0909a0945afbc94.6b06c497e0909a0945afbc93:TraeWork CN.3.4.24.no_sid.no_ppe.T(2026/11/25 19:20:56) | 报告页四区骨架、证据弹窗占位、历史页列表壳与空态 | — | phase1/03-报告-375.png、phase1/04-报告-1280.png、phase1/05-历史-375.png、phase1/06-历史-1280.png | 通过 | 未接后端与 ECharts；条目表、历史列表均为空态 |
 | | | | | | | | | |
 
 ## 关键决策记录
