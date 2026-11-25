@@ -1,35 +1,38 @@
-import { FileText } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import Button from '../components/Button'
-import EmptyState from '../components/EmptyState'
+import { useState } from 'react'
+import DisclaimerBar from '../components/report/DisclaimerBar'
+import EvidenceDialog from '../components/report/EvidenceDialog'
+import ItemTable from '../components/report/ItemTable'
+import QuestionList from '../components/report/QuestionList'
+import ReportOverview from '../components/report/ReportOverview'
 
 export default function ReportPage() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const cameFromNewAudit =
-    (location.state as { source?: string } | null)?.source === 'new-audit'
+  const [evidenceOpen, setEvidenceOpen] = useState(false)
 
   return (
-    <div className="mx-auto w-full max-w-page px-4 py-8 sm:px-6 sm:py-10">
-      <h1 className="text-title text-ink">审计报告</h1>
-      <p className="mt-1 text-body text-ink-muted">
-        {cameFromNewAudit
-          ? '已从新建审计页进入。本轮未调用任何接口，因此没有审计结果。'
-          : '本页用于展示单次审计结果，当前未加载任何数据。'}
-      </p>
+    <>
+      <div className="mx-auto w-full max-w-page px-4 pb-28 pt-6 sm:px-6 sm:pt-8">
+        <section className="rounded-card border border-line bg-surface p-4 shadow-soft sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-title text-ink">未命名审计</h1>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-caption text-ink-muted">
+                <span className="rounded-control border border-line px-2 py-0.5">未选择领域</span>
+                <span>审计时间 —</span>
+              </div>
+            </div>
+            <span className="rounded-full border border-line bg-canvas px-2.5 py-1 text-caption text-ink-muted">
+              暂无数据
+            </span>
+          </div>
+        </section>
 
-      <div className="mt-6">
-        <EmptyState
-          icon={FileText}
-          title="审计结果将在下一阶段接入"
-          description="这里会展示条目状态、原文证据、完整度评分与作者追问清单。"
-          action={
-            <Button onClick={() => navigate('/')} className="w-full sm:w-auto">
-              返回首页
-            </Button>
-          }
-        />
+        <ReportOverview />
+        <ItemTable onPreviewEvidence={() => setEvidenceOpen(true)} />
+        <QuestionList />
       </div>
-    </div>
+
+      <EvidenceDialog open={evidenceOpen} onClose={() => setEvidenceOpen(false)} />
+      <DisclaimerBar />
+    </>
   )
 }
