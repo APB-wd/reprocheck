@@ -63,7 +63,7 @@ export default function EvidenceDialog({ open, onClose }: EvidenceDialogProps) {
           {FIELDS.map((field) => (
             <div key={field.label} className="rounded-control border border-line bg-canvas px-3 py-2.5">
               <dt className="text-caption text-ink-muted">{field.label}</dt>
-              <dd className="mt-1 text-body text-ink">{field.value}</dd>
+              <dd className="mt-1 text-body text-ink break-words">{field.value}</dd>
             </div>
           ))}
         </dl>

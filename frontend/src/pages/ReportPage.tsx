@@ -14,7 +14,7 @@ export default function ReportPage() {
         <section className="rounded-card border border-line bg-surface p-4 shadow-soft sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-title text-ink">未命名审计</h1>
+              <h1 className="text-title text-ink break-words">未命名审计</h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-caption text-ink-muted">
                 <span className="rounded-control border border-line px-2 py-0.5">未选择领域</span>
                 <span>审计时间 —</span>

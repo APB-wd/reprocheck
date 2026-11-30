@@ -13,14 +13,14 @@ export default function ItemTable({ onPreviewEvidence }: ItemTableProps) {
             <button
               type="button"
               onClick={onPreviewEvidence}
-              className="text-caption font-medium text-primary transition hover:text-primary-hover"
+              className="inline-flex h-11 items-center rounded-control px-2 text-caption font-medium text-primary transition hover:text-primary-hover"
             >
               预览证据弹窗
             </button>
           )}
         </div>
       </div>
-      <table className="w-full table-fixed border-collapse">
+      <table className="w-full table-fixed border-collapse break-words">
         <thead>
           <tr className="border-b border-line text-left text-caption text-ink-muted">
             <th className="px-4 py-2.5 font-normal">要素名</th>

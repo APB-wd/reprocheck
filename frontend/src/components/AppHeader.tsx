@@ -27,7 +27,7 @@ export default function AppHeader() {
                   to={item.to}
                   end={item.to === '/'}
                   className={({ isActive }) =>
-                    `inline-flex h-8 items-center rounded-control px-2 text-caption transition sm:h-9 sm:px-3 sm:text-body ${
+                    `inline-flex h-11 items-center rounded-control px-2 text-caption transition sm:h-9 sm:px-3 sm:text-body ${
                       isActive
                         ? 'bg-primary-soft font-medium text-primary'
                         : 'text-ink-muted hover:text-ink'
