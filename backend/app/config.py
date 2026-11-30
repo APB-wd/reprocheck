@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     )
 
     app_env: str = "development"
+    debug: bool = False
 
     database_url: str = f"sqlite:///{(BASE_DIR / 'reprocheck.db').as_posix()}"
 
