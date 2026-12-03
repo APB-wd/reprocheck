@@ -23,6 +23,7 @@ export class ApiError extends Error {
 
 export type AuditStatus = 'provided' | 'partial' | 'missing' | 'uncertain'
 export type Importance = 'high' | 'medium' | 'low'
+export type VerificationStatus = '通过' | '证据校验失败'
 
 export interface AuditItem {
   name: string
@@ -31,6 +32,8 @@ export interface AuditItem {
   importance: Importance
   sentence_ids: string[]
   evidence: string
+  verification_status: VerificationStatus | null
+  verification_reason: string | null
 }
 
 export interface AuditPayload {

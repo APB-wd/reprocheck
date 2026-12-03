@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react'
 import type { AuditItem } from '../../api/client'
 import StatusBadge from '../StatusBadge'
 
@@ -31,7 +32,19 @@ export default function ItemTable({ items, onViewEvidence }: ItemTableProps) {
           ) : (
             items.map((item, index) => (
               <tr key={`${item.name}-${index}`} className="border-b border-line last:border-b-0">
-                <td className="px-4 py-3 text-body text-ink break-words">{item.name}</td>
+                <td className="px-4 py-3 text-body text-ink break-words">
+                  <span className="break-words">{item.name}</span>
+                  {item.verification_status === '证据校验失败' ? (
+                    <button
+                      type="button"
+                      onClick={() => onViewEvidence(item)}
+                      className="mt-1 flex items-center gap-1 text-left text-caption text-missing transition hover:underline"
+                    >
+                      <AlertTriangle size={12} aria-hidden="true" />
+                      证据校验失败，查看原因
+                    </button>
+                  ) : null}
+                </td>
                 <td className="px-2 py-3">
                   <StatusBadge status={item.status} />
                 </td>
