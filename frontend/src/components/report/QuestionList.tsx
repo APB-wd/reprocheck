@@ -27,8 +27,8 @@ export default function QuestionList() {
       <div className="mt-3 rounded-card border border-line bg-surface p-3 shadow-soft sm:p-4">
         <EmptyState
           icon={MessageCircleQuestion}
-          title="暂无追问"
-          description="完成审计后，需要作者补充的信息会列在这里。"
+          title="追问清单待接入"
+          description="追问清单将在下一阶段接入，本次结果暂不展示。"
         />
       </div>
     </section>

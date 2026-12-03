@@ -1,37 +1,109 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { ApiError, auditApi, type AuditDetail, type AuditItem, type AuditStatus } from '../api/client'
+import Button from '../components/Button'
+import ErrorState from '../components/ErrorState'
 import DisclaimerBar from '../components/report/DisclaimerBar'
 import EvidenceDialog from '../components/report/EvidenceDialog'
 import ItemTable from '../components/report/ItemTable'
 import QuestionList from '../components/report/QuestionList'
+import ReportHeader from '../components/report/ReportHeader'
 import ReportOverview from '../components/report/ReportOverview'
+import ReportSkeleton from '../components/report/ReportSkeleton'
+
+function buildCounts(items: AuditItem[]): Record<AuditStatus, number> {
+  const counts: Record<AuditStatus, number> = { provided: 0, partial: 0, missing: 0, uncertain: 0 }
+  for (const item of items) counts[item.status] += 1
+  return counts
+}
 
 export default function ReportPage() {
-  const [evidenceOpen, setEvidenceOpen] = useState(false)
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const numericId = id === undefined ? null : Number(id)
+  const validId = numericId !== null && Number.isInteger(numericId) && numericId > 0
+
+  const [detail, setDetail] = useState<AuditDetail | null>(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [evidenceItem, setEvidenceItem] = useState<AuditItem | null>(null)
+
+  useEffect(() => {
+    if (numericId === null) return
+    if (!validId) {
+      setDetail(null)
+      setError('报告不存在或链接无效。')
+      setLoading(false)
+      return
+    }
+
+    let active = true
+    setLoading(true)
+    setError('')
+    auditApi
+      .get(numericId)
+      .then((data) => {
+        if (!active) return
+        setDetail(data)
+        setLoading(false)
+      })
+      .catch((err: unknown) => {
+        if (!active) return
+        setDetail(null)
+        setError(err instanceof ApiError ? err.message : '加载报告失败，请稍后重试。')
+        setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [numericId, validId, reloadKey])
+
+  const counts = useMemo(() => (detail ? buildCounts(detail.items) : undefined), [detail])
+
+  const handleRetry = () => {
+    if (validId) {
+      setReloadKey((key) => key + 1)
+      return
+    }
+    navigate('/')
+  }
 
   return (
     <>
       <div className="mx-auto w-full max-w-page px-4 pb-28 pt-6 sm:px-6 sm:pt-8">
-        <section className="rounded-card border border-line bg-surface p-4 shadow-soft sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="text-title text-ink break-words">未命名审计</h1>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-caption text-ink-muted">
-                <span className="rounded-control border border-line px-2 py-0.5">未选择领域</span>
-                <span>审计时间 —</span>
-              </div>
-            </div>
-            <span className="rounded-full border border-line bg-canvas px-2.5 py-1 text-caption text-ink-muted">
-              暂无数据
-            </span>
-          </div>
-        </section>
-
-        <ReportOverview />
-        <ItemTable onPreviewEvidence={() => setEvidenceOpen(true)} />
-        <QuestionList />
+        {loading ? (
+          <>
+            <ReportHeader />
+            <ReportSkeleton />
+          </>
+        ) : error ? (
+          <ErrorState
+            title="报告加载失败"
+            description={error}
+            action={
+              <Button onClick={handleRetry} className="w-full sm:w-auto">
+                {validId ? '重新加载' : '返回首页'}
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <ReportHeader
+              title={detail?.title}
+              domain={detail?.domain}
+              createdAt={detail?.created_at}
+              itemCount={detail?.items.length}
+            />
+            <ReportOverview counts={counts} />
+            <ItemTable items={detail?.items ?? []} onViewEvidence={setEvidenceItem} />
+            <QuestionList />
+          </>
+        )}
       </div>
 
-      <EvidenceDialog open={evidenceOpen} onClose={() => setEvidenceOpen(false)} />
+      <EvidenceDialog item={evidenceItem} onClose={() => setEvidenceItem(null)} />
       <DisclaimerBar />
     </>
   )

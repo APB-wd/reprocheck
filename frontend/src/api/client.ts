@@ -7,29 +7,85 @@
 const RAW_BASE = import.meta.env.VITE_API_BASE ?? ''
 const BASE = RAW_BASE.replace(/\/+$/, '')
 
+export type ApiErrorKind = 'network' | 'timeout' | 'http'
+
 export class ApiError extends Error {
   readonly status: number
+  readonly kind: ApiErrorKind
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, kind: ApiErrorKind = 'http') {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.kind = kind
   }
+}
+
+export type AuditStatus = 'provided' | 'partial' | 'missing' | 'uncertain'
+export type Importance = 'high' | 'medium' | 'low'
+
+export interface AuditItem {
+  name: string
+  value: string
+  status: AuditStatus
+  importance: Importance
+  sentence_ids: string[]
+  evidence: string
+}
+
+export interface AuditPayload {
+  title: string
+  domain: string
+  caption: string
+  method: string
+}
+
+export interface AuditCreated {
+  id: number
+  prompt_version: string
+  items: AuditItem[]
+  questions: string[]
+  suggestions: string[]
+}
+
+export interface AuditDetail extends AuditCreated {
+  title: string
+  domain: string
+  created_at: string
+  model_name: string
+  caption: string
+  method: string
+  score: Record<string, unknown> | null
+}
+
+interface RequestOptions {
+  timeoutMs?: number
+  timeoutMessage?: string
 }
 
 function buildUrl(path: string): string {
   return `${BASE}${path.startsWith('/') ? path : `/${path}`}`
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, options: RequestOptions = {}): Promise<T> {
+  const { timeoutMs = 0, timeoutMessage = '请求超时，请重试。' } = options
+  const controller = new AbortController()
+  const timer = timeoutMs > 0 ? window.setTimeout(() => controller.abort(), timeoutMs) : null
+
   let response: Response
   try {
     response = await fetch(buildUrl(path), {
       ...init,
+      signal: controller.signal,
       headers: { Accept: 'application/json', ...init.headers },
     })
   } catch {
-    throw new ApiError('无法连接后端服务，请确认 API 已启动或后端地址配置正确。', 0)
+    if (controller.signal.aborted) {
+      throw new ApiError(timeoutMessage, 0, 'timeout')
+    }
+    throw new ApiError('无法连接后端服务，请确认 API 已启动或后端地址配置正确。', 0, 'network')
+  } finally {
+    if (timer !== null) window.clearTimeout(timer)
   }
 
   const text = await response.text()
@@ -55,4 +111,25 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export function apiGet<T>(path: string): Promise<T> {
   return request<T>(path, { method: 'GET' })
+}
+
+export const auditApi = {
+  create(payload: AuditPayload): Promise<AuditCreated> {
+    return request<AuditCreated>(
+      '/api/audit',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      { timeoutMs: 60_000, timeoutMessage: '模型响应超时，请重试。' },
+    )
+  },
+
+  get(id: number): Promise<AuditDetail> {
+    return request<AuditDetail>(`/api/audit/${id}`, { method: 'GET' }, {
+      timeoutMs: 15_000,
+      timeoutMessage: '加载报告超时，请重试。',
+    })
+  },
 }

@@ -5,6 +5,7 @@
 
 import json
 import logging
+from datetime import timezone
 
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -122,7 +123,7 @@ def load_audit(db: Session, audit_id: int) -> AuditDetail:
         id=record.id,
         title=record.title,
         domain=record.domain,
-        created_at=record.created_at,
+        created_at=record.created_at.replace(tzinfo=timezone.utc),
         model_name=record.model_name,
         prompt_version=record.prompt_version,
         caption=str(input_data.get("caption", "")),

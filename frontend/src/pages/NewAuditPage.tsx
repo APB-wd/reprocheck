@@ -1,11 +1,17 @@
-import { Eraser, Play } from 'lucide-react'
+import { AlertTriangle, Eraser, Loader2, Play } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ApiError, auditApi } from '../api/client'
 import Button from '../components/Button'
 import CharCountTextarea from '../components/CharCountTextarea'
 import ConfirmDialog from '../components/ConfirmDialog'
 
 const DOMAINS = ['材料科学', '计算机科学', '物理实验', '其他'] as const
+
+function toErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message
+  return '提交失败，请稍后重试。'
+}
 
 export default function NewAuditPage() {
   const navigate = useNavigate()
@@ -14,6 +20,8 @@ export default function NewAuditPage() {
   const [caption, setCaption] = useState('')
   const [method, setMethod] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
   const missingFields = useMemo(() => {
     const list: string[] = []
@@ -25,9 +33,23 @@ export default function NewAuditPage() {
 
   const canSubmit = missingFields.length === 0
 
-  const handleSubmit = () => {
-    if (!canSubmit) return
-    navigate('/report', { state: { source: 'new-audit' } })
+  const handleSubmit = async () => {
+    if (!canSubmit || submitting) return
+    setSubmitting(true)
+    setSubmitError('')
+    try {
+      const created = await auditApi.create({
+        title: title.trim(),
+        domain,
+        caption: caption.trim(),
+        method: method.trim(),
+      })
+      navigate(`/report/${created.id}`)
+    } catch (error) {
+      setSubmitError(toErrorMessage(error))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleClear = () => {
@@ -100,23 +122,42 @@ export default function NewAuditPage() {
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-caption text-ink-muted" aria-live="polite">
-          {canSubmit ? '信息已填写完整，可以开始审计。' : `还需填写：${missingFields.join('、')}`}
+          {submitting
+            ? '正在调用模型审计，通常需要几秒，请勿关闭页面。'
+            : canSubmit
+              ? '信息已填写完整，可以开始审计。'
+              : `还需填写：${missingFields.join('、')}`}
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button
             variant="secondary"
             onClick={() => setConfirmOpen(true)}
+            disabled={submitting}
             className="w-full sm:w-auto"
           >
             <Eraser size={16} />
             清空
           </Button>
-          <Button onClick={handleSubmit} disabled={!canSubmit} className="w-full sm:w-auto">
-            <Play size={16} />
-            开始审计
+          <Button
+            onClick={handleSubmit}
+            disabled={!canSubmit || submitting}
+            className="w-full sm:w-auto"
+          >
+            {submitting ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
+            {submitting ? '审计中…' : '开始审计'}
           </Button>
         </div>
       </div>
+
+      {submitError && (
+        <div
+          role="alert"
+          className="mt-4 flex items-start gap-2 rounded-control border border-line bg-surface px-4 py-3 text-body text-ink shadow-soft"
+        >
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-missing" />
+          <span className="break-words">{submitError}</span>
+        </div>
+      )}
 
       <ConfirmDialog
         open={confirmOpen}

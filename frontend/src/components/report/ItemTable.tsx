@@ -1,24 +1,17 @@
+import type { AuditItem } from '../../api/client'
+import StatusBadge from '../StatusBadge'
+
 interface ItemTableProps {
-  onPreviewEvidence: () => void
+  items: AuditItem[]
+  onViewEvidence: (item: AuditItem) => void
 }
 
-export default function ItemTable({ onPreviewEvidence }: ItemTableProps) {
+export default function ItemTable({ items, onViewEvidence }: ItemTableProps) {
   return (
     <section className="mt-6 overflow-hidden rounded-card border border-line bg-surface shadow-soft">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <h2 className="text-section text-ink">检查条目</h2>
-        <div className="flex items-center gap-3">
-          <span className="text-caption text-ink-muted">0 条</span>
-          {import.meta.env.DEV && (
-            <button
-              type="button"
-              onClick={onPreviewEvidence}
-              className="inline-flex h-11 items-center rounded-control px-2 text-caption font-medium text-primary transition hover:text-primary-hover"
-            >
-              预览证据弹窗
-            </button>
-          )}
-        </div>
+        <span className="text-caption text-ink-muted">{items.length} 条</span>
       </div>
       <table className="w-full table-fixed border-collapse break-words">
         <thead>
@@ -29,11 +22,31 @@ export default function ItemTable({ onPreviewEvidence }: ItemTableProps) {
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td colSpan={3} className="px-4 py-5 text-center text-body text-ink-muted">
-              暂无检查条目，完成审计后逐条列出复现要素。
-            </td>
-          </tr>
+          {items.length === 0 ? (
+            <tr>
+              <td colSpan={3} className="px-4 py-5 text-center text-body text-ink-muted">
+                暂无检查条目，完成审计后逐条列出复现要素。
+              </td>
+            </tr>
+          ) : (
+            items.map((item, index) => (
+              <tr key={`${item.name}-${index}`} className="border-b border-line last:border-b-0">
+                <td className="px-4 py-3 text-body text-ink break-words">{item.name}</td>
+                <td className="px-2 py-3">
+                  <StatusBadge status={item.status} />
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => onViewEvidence(item)}
+                    className="inline-flex h-11 items-center rounded-control px-2 text-caption font-medium text-primary transition hover:text-primary-hover"
+                  >
+                    查看证据
+                  </button>
+                </td>
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </section>

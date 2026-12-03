@@ -1,4 +1,6 @@
-export type AuditStatus = 'provided' | 'partial' | 'missing' | 'uncertain'
+import type { AuditStatus } from '../api/client'
+
+export type { AuditStatus }
 
 export const STATUS_META: Record<
   AuditStatus,
