@@ -3,9 +3,13 @@
 原则：只使用环境变量中的密钥；调用失败一律抛出异常，不做任何降级伪造。
 """
 
+import logging
+
 import httpx
 
 from ..config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 class LLMNotConfigured(RuntimeError):
@@ -47,8 +51,18 @@ async def complete(system_prompt: str, user_prompt: str, temperature: float = 0.
         raise LLMCallError(f"模型服务返回 HTTP {response.status_code}：{response.text[:200]}")
 
     try:
-        content = response.json()["choices"][0]["message"]["content"] or ""
+        payload = response.json()
+        content = payload["choices"][0]["message"]["content"] or ""
     except (ValueError, KeyError, IndexError, TypeError) as exc:
         raise LLMCallError("模型返回结构不符合 OpenAI 兼容格式。") from exc
+
+    usage = payload.get("usage") or {}
+    logger.info(
+        "llm_call model=%s prompt_tokens=%s completion_tokens=%s total_tokens=%s",
+        settings.llm_model,
+        usage.get("prompt_tokens"),
+        usage.get("completion_tokens"),
+        usage.get("total_tokens"),
+    )
 
     return content

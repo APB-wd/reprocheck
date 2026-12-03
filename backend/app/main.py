@@ -1,5 +1,6 @@
 """ReproCheck API 入口。"""
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -11,6 +12,8 @@ from .config import get_settings
 from .db import Base, engine
 from .models import AuditRecord  # noqa: F401  导入以注册表结构
 from .routers import audit, debug, health
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 
 settings = get_settings()
 
