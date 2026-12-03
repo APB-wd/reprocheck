@@ -1,13 +1,18 @@
-"""3-B Prompt v0：领域前缀 + 固定 JSON 结构 + 原文引用约束。
+"""Prompt：领域前缀 + 固定 JSON 结构 + 原文引用约束。
 
-模板以中文字符数计均超过 800 字；V1 将在首次真实调用暴露问题后追加修订。
+模板以中文字符数计均超过 800 字；v1 为 3-B 真实调用后修订的版本。
+PROMPT_VERSION 是发布版本号（写入返回体与日志），TEMPLATE_VERSION 指向实际模板键。
 """
 
 from typing import Literal
 
+from ..config import get_settings
 from .sentences import split_document
 
 Domain = Literal["materials", "cs", "physics", "other"]
+
+PROMPT_VERSION: str = get_settings().prompt_version
+TEMPLATE_VERSION: str = "v1"
 
 DOMAIN_LABELS: dict[str, str] = {
     "materials": "材料科学",
@@ -15,6 +20,16 @@ DOMAIN_LABELS: dict[str, str] = {
     "physics": "物理实验",
     "other": "其他",
 }
+
+DOMAIN_KEYS: dict[str, str] = {label: key for key, label in DOMAIN_LABELS.items()}
+
+
+def domain_key(label: str) -> str:
+    """把中文领域名映射为 Prompt 前缀键。"""
+    if label not in DOMAIN_KEYS:
+        raise ValueError(f"未知领域：{label}")
+    return DOMAIN_KEYS[label]
+
 
 DOMAIN_GUIDES: dict[str, str] = {
     "materials": (

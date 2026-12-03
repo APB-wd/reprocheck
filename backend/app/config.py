@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = "deepseek-chat"
     llm_timeout_seconds: float = 60.0
-    prompt_version: str = "v1"
+    prompt_version: str = "v1.0.0"
 
     @property
     def cors_origin_list(self) -> list[str]:
