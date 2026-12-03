@@ -1,26 +1,13 @@
 import { AlertTriangle, X } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import type { AuditItem, VerificationStatus } from '../../api/client'
+import { VERIFICATION_META, verificationKey } from '../../constants/status'
 import Button from '../Button'
 import StatusBadge from '../StatusBadge'
 
 interface EvidenceDialogProps {
   item: AuditItem | null
   onClose: () => void
-}
-
-type VerificationKey = 'pass' | 'fail' | 'pending'
-
-const VERIFICATION_META: Record<VerificationKey, { label: string; text: string; dot: string }> = {
-  pass: { label: '通过', text: 'text-provided', dot: 'bg-provided' },
-  fail: { label: '证据校验失败', text: 'text-missing', dot: 'bg-missing' },
-  pending: { label: '待校验', text: 'text-uncertain', dot: 'bg-uncertain' },
-}
-
-function verificationKey(status: VerificationStatus | null): VerificationKey {
-  if (status === '通过') return 'pass'
-  if (status === '证据校验失败') return 'fail'
-  return 'pending'
 }
 
 function VerificationBadge({ status }: { status: VerificationStatus | null }) {

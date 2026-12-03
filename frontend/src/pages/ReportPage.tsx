@@ -10,10 +10,18 @@ import QuestionList from '../components/report/QuestionList'
 import ReportHeader from '../components/report/ReportHeader'
 import ReportOverview from '../components/report/ReportOverview'
 import ReportSkeleton from '../components/report/ReportSkeleton'
+import { STATUS_ORDER } from '../constants/status'
+
+const EMPTY_COUNTS: Record<AuditStatus, number> = { provided: 0, partial: 0, missing: 0, uncertain: 0 }
 
 function buildCounts(items: AuditItem[]): Record<AuditStatus, number> {
-  const counts: Record<AuditStatus, number> = { provided: 0, partial: 0, missing: 0, uncertain: 0 }
+  const counts: Record<AuditStatus, number> = { ...EMPTY_COUNTS }
   for (const item of items) counts[item.status] += 1
+
+  const total = STATUS_ORDER.reduce((sum, status) => sum + counts[status], 0)
+  if (total !== items.length) {
+    throw new Error(`状态计数与条目总数不一致：${total} ≠ ${items.length}`)
+  }
   return counts
 }
 
@@ -97,7 +105,11 @@ export default function ReportPage() {
               itemCount={detail?.items.length}
             />
             <ReportOverview counts={counts} />
-            <ItemTable items={detail?.items ?? []} onViewEvidence={setEvidenceItem} />
+            <ItemTable
+              items={detail?.items ?? []}
+              counts={counts ?? EMPTY_COUNTS}
+              onViewEvidence={setEvidenceItem}
+            />
             <QuestionList />
           </>
         )}

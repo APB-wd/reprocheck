@@ -1,5 +1,5 @@
 import type { AuditStatus } from '../../api/client'
-import { STATUS_META, STATUS_ORDER } from '../StatusBadge'
+import { STATUS_META, STATUS_ORDER } from '../../constants/status'
 
 interface ReportOverviewProps {
   counts?: Record<AuditStatus, number>
