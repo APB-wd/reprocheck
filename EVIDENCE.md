@@ -21,7 +21,7 @@
 | 2026-11-30 | P1-c 移动端与视觉统一 | 3059256799276761:dedd6ea12c8c456e838bfd2b7f372cd6_6b0281a19fd5a0f1e59a9b6c.6b0d74d91bd465ca5d7761c8.6b0d74d91bd465ca5d7761c7:TraeWork CN.3.4.25.no_sid.no_ppe.T(2026/11/30 21:06:33) | 三宽度走查修 3 处触控/换行问题、三态组件统一、旧写法清零、四张 375 截图 | — | phase1/07-首页-375.png、phase1/08-新建审计-375.png、phase1/09-报告-375.png、phase1/10-历史-375.png | 通过 | 计划槽位 11/26，实际 11/30 执行；加载/错误态无数据源可触发 |
 | 2026-11-30 | 3-A 分句编号 | 3059256799276761:37a2497f41e84596a6625533efc13c9c_6b0281a19fd5a0f1e59a9b6c.6b0d78b31bd465ca5d776237.6b0d78b31bd465ca5d776236:TraeWork CN.3.4.25.no_sid.no_ppe.T(2026/11/30 21:23:00) | split_sentences 纯函数、CAPTION/METHOD 连续编号、DEBUG 开关接口、18 条 pytest 全过 | — | 无（后端纯函数，无界面） | 通过 | 实测图注：ChemSusChem DOI 10.1002/cssc.71227 图 1，6 句、无丢句；计划槽位 11/28 |
 | 2026-11-30 | 3-B Prompt v0/v1 与真实调用 | 待填（本轮会话） | Prompt V1、严格校验、Prompt 回看接口、真实图注调用、三档温度对比 | — | 无（后端服务） | 通过 | 真实图注 DOI 10.1002/cssc.71227 图 1；temp 2.5 服务端拒绝（上限 2），改测 2.0 输出退化；正式定 0 |
-| 2026-12-03 | 3-C POST /api/audit | 待填（本轮会话） | 审计记录表、切句→Prompt→真实调用→提取首个 JSON→严格校验→落库、重试一次、GET 详情占位、11 条新测试 | — | 无（后端接口） | 通过 | 真实调用 6.2s、12 条、missing 4/partial 2/provided 6；证据存在性与逐字比对留 4-A；GET /api/audit/{id} 仍是 501 占位 |
+| 2026-12-03 | 3-C POST /api/audit | 3059256799276761:c8aea4aa98134fe0b63bf39c27d3a1cd_6b0281a19fd5a0f1e59a9b6c.6b10da41c8c246b92cfdb859.6b10da41c8c246b92cfdb858:TraeWork CN.3.4.25.no_sid.no_ppe.T(2026/12/3 10:56:01) | 审计记录表、切句→Prompt→真实调用→提取首个 JSON→严格校验→落库、重试一次、GET 详情占位、11 条新测试 | — | 无（后端接口） | 通过 | 真实调用 6.2s、12 条、missing 4/partial 2/provided 6；证据存在性与逐字比对留 4-A；GET /api/audit/{id} 仍是 501 占位 |
 | | | | | | | | | |
 
 ## 关键决策记录
