@@ -22,6 +22,10 @@ class AuditItem(BaseModel):
     sentence_ids: list[str] = Field(min_length=1)
     evidence: str = Field(min_length=1)
 
+    # 以下两项由服务端在 4-A 证据校验后写入；模型输出若携带会被 parse_audit_json 拒绝。
+    verification_status: str | None = None
+    verification_reason: str | None = None
+
 
 class AuditResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -35,12 +39,31 @@ class AuditParseError(ValueError):
     """模型输出不是合法 JSON，或不符合约定结构。"""
 
 
+_AI_ITEM_FIELDS = frozenset({"name", "value", "status", "importance", "sentence_ids", "evidence"})
+
+
+def _reject_server_fields(payload: object) -> None:
+    """模型只能输出六个字段；verification_* 属于服务端，出现即判失败。"""
+    if not isinstance(payload, dict):
+        return
+    items = payload.get("items")
+    if not isinstance(items, list):
+        return
+    for index, item in enumerate(items):
+        if isinstance(item, dict):
+            extra = sorted(set(item) - _AI_ITEM_FIELDS)
+            if extra:
+                raise AuditParseError(f"模型输出不符合约定结构：items.{index} 含多余字段 {extra}")
+
+
 def parse_audit_json(raw: str) -> AuditResult:
     """严格解析模型输出；任何不符都抛 AuditParseError 并保留原始原因。"""
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise AuditParseError(f"模型输出不是合法 JSON：{exc.msg}（第 {exc.lineno} 行第 {exc.colno} 列）") from exc
+
+    _reject_server_fields(payload)
 
     try:
         return AuditResult.model_validate(payload)

@@ -177,6 +177,35 @@ def test_markdown_wrapped_json_extracted(client: TestClient, monkeypatch: pytest
     assert len(response.json()["items"]) == 3
 
 
+def test_evidence_mismatch_downgraded(
+    client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    payload = _valid_payload()
+    payload["items"][0]["evidence"] = "图 1 展示了样品的 XRD 图谱"  # type: ignore[index]
+
+    async def fake_complete(system_prompt: str, user_prompt: str, temperature: float = 0.0) -> str:
+        return json.dumps(payload, ensure_ascii=False)
+
+    monkeypatch.setattr("app.services.audit_runner.complete", fake_complete)
+
+    response = client.post("/api/audit", json=PAYLOAD)
+
+    assert response.status_code == 201
+    items = response.json()["items"]
+    assert items[0]["status"] == "uncertain"
+    assert items[0]["verification_status"] == "证据校验失败"
+    assert "不一致" in items[0]["verification_reason"]
+    for item in items[1:]:
+        assert item["verification_status"] == "通过"
+        assert item["verification_reason"] is None
+    assert _count(db_session) == 1
+
+    stored = db_session.scalars(select(AuditRecord)).one()
+    stored_items = json.loads(stored.result_json)["items"]
+    assert stored_items[0]["status"] == "uncertain"
+    assert stored_items[0]["verification_status"] == "证据校验失败"
+
+
 def test_retry_once_then_success(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = 0
 

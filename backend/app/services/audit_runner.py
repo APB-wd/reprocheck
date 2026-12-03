@@ -14,6 +14,9 @@ from ..config import get_settings
 from ..models.audit_record import AuditRecord
 from ..schemas.audit import AuditParseError, AuditResult, parse_audit_json
 from ..schemas.audit_api import AuditDetail
+from .evidence import FAIL as EVIDENCE_FAIL
+from .evidence import PASS as EVIDENCE_PASS
+from .evidence import build_sentence_map, check_evidence
 from .llm import complete
 from .prompts import (
     PROMPT_VERSION,
@@ -75,6 +78,20 @@ async def run_audit(
             result = await _call_and_parse(system_prompt, user_prompt)
         except AuditParseError as second:
             raise AuditOutputError(f"模型输出两次均无法解析（已重试 1 次）：{second}") from second
+
+    sentence_map = build_sentence_map(caption, method)
+    failed = 0
+    for item in result.items:
+        passed, reason = check_evidence(item.sentence_ids, item.evidence, sentence_map)
+        if passed:
+            item.verification_status = EVIDENCE_PASS
+            item.verification_reason = None
+        else:
+            item.status = "uncertain"
+            item.verification_status = EVIDENCE_FAIL
+            item.verification_reason = reason
+            failed += 1
+    logger.info("证据校验完成 items=%s 失败=%s", len(result.items), failed)
 
     settings = get_settings()
     record = AuditRecord(

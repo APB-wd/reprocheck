@@ -110,3 +110,10 @@ def test_empty_sentence_ids_rejected() -> None:
     payload["items"][0]["sentence_ids"] = []
     with pytest.raises(AuditParseError):
         parse_audit_json(json.dumps(payload, ensure_ascii=False))
+
+
+def test_model_supplied_verification_fields_rejected() -> None:
+    payload = _payload()
+    payload["items"][0]["verification_status"] = "通过"
+    with pytest.raises(AuditParseError, match="多余字段"):
+        parse_audit_json(json.dumps(payload, ensure_ascii=False))
