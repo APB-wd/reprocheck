@@ -19,8 +19,10 @@ class AuditItem(BaseModel):
     value: str = ""
     status: Status
     importance: Importance
-    sentence_ids: list[str] = Field(min_length=1)
-    evidence: str = Field(min_length=1)
+    # evidence 与 sentence_ids 允许为空：由 AGENTS §5 的证据校验降级为 uncertain，
+    # 而不是让整份模型输出解析失败。
+    sentence_ids: list[str]
+    evidence: str
 
     # 以下两项由服务端在 4-A 证据校验后写入；模型输出若携带会被 parse_audit_json 拒绝。
     verification_status: str | None = None

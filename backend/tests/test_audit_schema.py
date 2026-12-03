@@ -98,18 +98,18 @@ def test_too_many_items_rejected() -> None:
         parse_audit_json(json.dumps(payload, ensure_ascii=False))
 
 
-def test_empty_evidence_rejected() -> None:
+def test_empty_evidence_allowed_for_downgrade() -> None:
     payload = _payload()
     payload["items"][0]["evidence"] = ""
-    with pytest.raises(AuditParseError):
-        parse_audit_json(json.dumps(payload, ensure_ascii=False))
+    result = parse_audit_json(json.dumps(payload, ensure_ascii=False))
+    assert result.items[0].evidence == ""
 
 
-def test_empty_sentence_ids_rejected() -> None:
+def test_empty_sentence_ids_allowed_for_downgrade() -> None:
     payload = _payload()
     payload["items"][0]["sentence_ids"] = []
-    with pytest.raises(AuditParseError):
-        parse_audit_json(json.dumps(payload, ensure_ascii=False))
+    result = parse_audit_json(json.dumps(payload, ensure_ascii=False))
+    assert result.items[0].sentence_ids == []
 
 
 def test_model_supplied_verification_fields_rejected() -> None:

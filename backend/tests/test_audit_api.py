@@ -206,6 +206,28 @@ def test_evidence_mismatch_downgraded(
     assert stored_items[0]["verification_status"] == "证据校验失败"
 
 
+def test_empty_evidence_downgraded(
+    client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    payload = _valid_payload()
+    payload["items"][0]["evidence"] = ""  # type: ignore[index]
+
+    async def fake_complete(system_prompt: str, user_prompt: str, temperature: float = 0.0) -> str:
+        return json.dumps(payload, ensure_ascii=False)
+
+    monkeypatch.setattr("app.services.audit_runner.complete", fake_complete)
+
+    response = client.post("/api/audit", json=PAYLOAD)
+
+    assert response.status_code == 201
+    items = response.json()["items"]
+    assert items[0]["status"] == "uncertain"
+    assert items[0]["verification_status"] == "证据校验失败"
+    assert items[0]["verification_reason"] == "证据文本为空"
+    assert items[1]["verification_status"] == "通过"
+    assert _count(db_session) == 1
+
+
 def test_retry_once_then_success(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = 0
 
