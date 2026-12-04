@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ApiError, auditApi, type AuditDetail, type AuditItem, type AuditScore, type AuditStatus } from '../api/client'
+import { ApiError, auditApi, type AuditDetail, type AuditItem, type AuditScore, type AuditStatus, type HistoryItem } from '../api/client'
 import Button from '../components/Button'
 import ErrorState from '../components/ErrorState'
+import CompareEntry from '../components/report/CompareEntry'
 import DisclaimerBar from '../components/report/DisclaimerBar'
 import EvidenceDialog from '../components/report/EvidenceDialog'
 import ItemTable from '../components/report/ItemTable'
@@ -39,6 +40,7 @@ export default function ReportPage() {
   const [score, setScore] = useState<AuditScore | null>(null)
   const [scoreError, setScoreError] = useState('')
   const [scoreLoading, setScoreLoading] = useState(false)
+  const [previousRecord, setPreviousRecord] = useState<HistoryItem | null>(null)
 
   useEffect(() => {
     if (numericId === null) return
@@ -96,6 +98,29 @@ export default function ReportPage() {
     }
   }, [numericId, validId, reloadKey])
 
+  useEffect(() => {
+    if (!detail) {
+      setPreviousRecord(null)
+      return
+    }
+
+    let active = true
+    auditApi
+      .history()
+      .then((records) => {
+        if (!active) return
+        const previous = records.find((item) => item.title === detail.title && item.id < detail.id)
+        setPreviousRecord(previous ?? null)
+      })
+      .catch(() => {
+        if (active) setPreviousRecord(null)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [detail])
+
   const counts = useMemo(() => (detail ? buildCounts(detail.items) : undefined), [detail])
 
   const handleRetry = () => {
@@ -132,6 +157,7 @@ export default function ReportPage() {
               createdAt={detail?.created_at}
               itemCount={detail?.items.length}
             />
+            <CompareEntry currentId={detail?.id ?? 0} previous={previousRecord} />
             <ReportOverview
               counts={counts}
               score={score}

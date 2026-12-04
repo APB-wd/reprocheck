@@ -108,6 +108,53 @@ export interface HistoryItem {
   created_at: string
 }
 
+export interface CompareItem {
+  name: string
+  prev_status: AuditStatus
+  current_status: AuditStatus
+}
+
+export interface CompareTotal {
+  current: number | null
+  prev: number | null
+  delta: number | null
+}
+
+export interface CompareDimension {
+  key: string
+  label: string
+  current: number | null
+  prev: number | null
+  delta: number | null
+}
+
+export interface CompareCounts {
+  added_closed: number
+  still_missing: number
+  newly_missing: number
+}
+
+export interface CompareResult {
+  current_id: number
+  prev_id: number
+  score_delta: {
+    total: CompareTotal
+    dimensions: CompareDimension[]
+  }
+  detail_available: boolean
+  match: {
+    matched: number
+    current_total: number
+    prev_total: number
+    ratio: number
+  }
+  note: string | null
+  counts: CompareCounts
+  added_closed: CompareItem[]
+  still_missing: CompareItem[]
+  newly_missing: CompareItem[]
+}
+
 interface RequestOptions {
   timeoutMs?: number
   timeoutMessage?: string
@@ -210,5 +257,13 @@ export const auditApi = {
       timeoutMs: 15_000,
       timeoutMessage: '加载历史记录超时，请重试。',
     })
+  },
+
+  compare(currentId: number, prevId: number): Promise<CompareResult> {
+    return request<CompareResult>(
+      `/api/audit/${currentId}/compare/${prevId}`,
+      { method: 'GET' },
+      { timeoutMs: 15_000, timeoutMessage: '加载对比结果超时，请重试。' },
+    )
   },
 }

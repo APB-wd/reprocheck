@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import AppHeader from './components/AppHeader'
+import ComparePage from './pages/ComparePage'
 import HistoryPage from './pages/HistoryPage'
 import HomePage from './pages/HomePage'
 import NewAuditPage from './pages/NewAuditPage'
@@ -17,6 +18,7 @@ export default function App() {
             <Route path="/new" element={<NewAuditPage />} />
             <Route path="/report" element={<ReportPage />} />
             <Route path="/report/:id" element={<ReportPage />} />
+            <Route path="/report/:id/compare/:prevId" element={<ComparePage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
