@@ -323,6 +323,63 @@ def test_get_audit_score_not_found(client: TestClient) -> None:
     assert "不存在" in response.json()["detail"]
 
 
+def test_questions_generate_and_regenerate(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    items = _items()
+    items[2]["status"] = "partial"
+    payload = {"items": items, "questions": [], "suggestions": []}
+
+    async def fake_complete(system_prompt: str, user_prompt: str, temperature: float = 0.0) -> str:
+        return json.dumps(payload, ensure_ascii=False)
+
+    monkeypatch.setattr("app.services.audit_runner.complete", fake_complete)
+    created = client.post("/api/audit", json=PAYLOAD).json()
+
+    first = client.get(f"/api/audit/{created['id']}/questions")
+    assert first.status_code == 200
+    body = first.json()
+    assert body["audit_id"] == created["id"]
+    assert body["round"] == 0
+    assert len(body["items"]) == 2
+    assert {item["item_name"] for item in body["items"]} == {"测试气氛", "重复次数"}
+    for item in body["items"]:
+        assert item["status"] in {"missing", "partial"}
+        assert item["evidence"]
+        assert item["sentence_ids"]
+        assert item["question"]
+        assert "复现成功率" not in item["question"]
+        assert "能否复现" not in item["question"]
+
+    again = client.get(f"/api/audit/{created['id']}/questions").json()
+    assert again == body
+
+    regenerated = client.post(f"/api/audit/{created['id']}/questions/regenerate")
+    assert regenerated.status_code == 200
+    regen_body = regenerated.json()
+    assert regen_body["round"] == 1
+    assert [item["question"] for item in regen_body["items"]] != [
+        item["question"] for item in body["items"]
+    ]
+
+    stored = client.get(f"/api/audit/{created['id']}/questions").json()
+    assert stored == regen_body
+
+    explicit = client.post(f"/api/audit/{created['id']}/questions", json={"round": 2})
+    assert explicit.status_code == 200
+    assert explicit.json()["round"] == 2
+    assert [item["question"] for item in explicit.json()["items"]] != [
+        item["question"] for item in regen_body["items"]
+    ]
+
+
+def test_get_audit_questions_not_found(client: TestClient) -> None:
+    response = client.get("/api/audit/999/questions")
+
+    assert response.status_code == 404
+    assert "不存在" in response.json()["detail"]
+
+
 def test_get_audit_detail_corrupt_record(client: TestClient, db_session: Session) -> None:
     record = AuditRecord(
         title="损坏记录",

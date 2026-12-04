@@ -143,7 +143,7 @@ export default function ReportPage() {
               counts={counts ?? EMPTY_COUNTS}
               onViewEvidence={setEvidenceItem}
             />
-            <QuestionList />
+            <QuestionList auditId={validId ? numericId : null} />
           </>
         )}
       </div>

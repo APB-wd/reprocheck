@@ -84,6 +84,22 @@ export interface AuditScore {
   insufficient: boolean
 }
 
+export type QuestionStatus = 'missing' | 'partial'
+
+export interface AuditQuestion {
+  item_name: string
+  status: QuestionStatus
+  evidence: string
+  sentence_ids: string[]
+  question: string
+}
+
+export interface QuestionsResponse {
+  audit_id: number
+  round: number
+  items: AuditQuestion[]
+}
+
 interface RequestOptions {
   timeoutMs?: number
   timeoutMessage?: string
@@ -164,5 +180,20 @@ export const auditApi = {
       timeoutMs: 15_000,
       timeoutMessage: '加载评分超时，请重试。',
     })
+  },
+
+  questions(id: number): Promise<QuestionsResponse> {
+    return request<QuestionsResponse>(`/api/audit/${id}/questions`, { method: 'GET' }, {
+      timeoutMs: 15_000,
+      timeoutMessage: '加载追问超时，请重试。',
+    })
+  },
+
+  regenerateQuestions(id: number): Promise<QuestionsResponse> {
+    return request<QuestionsResponse>(
+      `/api/audit/${id}/questions/regenerate`,
+      { method: 'POST' },
+      { timeoutMs: 15_000, timeoutMessage: '重新生成超时，请重试。' },
+    )
   },
 }

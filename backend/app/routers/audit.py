@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..schemas.audit_api import AuditCreated, AuditDetail, AuditRequest
+from ..schemas.questions import QuestionsRequest, QuestionsResponse
 from ..schemas.scoring import ScoreResponse
 from ..services.audit_runner import (
     AuditCorrupt,
@@ -14,6 +15,11 @@ from ..services.audit_runner import (
     run_audit,
 )
 from ..services.llm import LLMCallError, LLMNotConfigured
+from ..services.questions import (
+    generate_questions_at,
+    get_questions,
+    regenerate_questions,
+)
 from ..services.scoring import score_items
 from ..services.sentences import SentenceSplitError
 
@@ -59,6 +65,42 @@ def get_audit_score(audit_id: int, db: Session = Depends(get_db)) -> ScoreRespon
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
     return score_items(detail.items)
+
+
+@router.get("/audit/{audit_id}/questions", response_model=QuestionsResponse)
+def get_audit_questions(audit_id: int, db: Session = Depends(get_db)) -> QuestionsResponse:
+    try:
+        return get_questions(db, audit_id)
+    except AuditNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AuditCorrupt as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.post("/audit/{audit_id}/questions", response_model=QuestionsResponse)
+def generate_audit_questions(
+    audit_id: int,
+    payload: QuestionsRequest | None = None,
+    db: Session = Depends(get_db),
+) -> QuestionsResponse:
+    try:
+        return generate_questions_at(db, audit_id, payload.round if payload else 0)
+    except AuditNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AuditCorrupt as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.post("/audit/{audit_id}/questions/regenerate", response_model=QuestionsResponse)
+def regenerate_audit_questions(
+    audit_id: int, db: Session = Depends(get_db)
+) -> QuestionsResponse:
+    try:
+        return regenerate_questions(db, audit_id)
+    except AuditNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AuditCorrupt as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @router.get("/audit/{audit_id}", response_model=AuditDetail)
