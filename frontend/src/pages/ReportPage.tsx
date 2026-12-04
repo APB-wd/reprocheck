@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ApiError, auditApi, type AuditDetail, type AuditItem, type AuditStatus } from '../api/client'
+import { ApiError, auditApi, type AuditDetail, type AuditItem, type AuditScore, type AuditStatus } from '../api/client'
 import Button from '../components/Button'
 import ErrorState from '../components/ErrorState'
 import DisclaimerBar from '../components/report/DisclaimerBar'
@@ -36,6 +36,9 @@ export default function ReportPage() {
   const [loading, setLoading] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [evidenceItem, setEvidenceItem] = useState<AuditItem | null>(null)
+  const [score, setScore] = useState<AuditScore | null>(null)
+  const [scoreError, setScoreError] = useState('')
+  const [scoreLoading, setScoreLoading] = useState(false)
 
   useEffect(() => {
     if (numericId === null) return
@@ -61,6 +64,31 @@ export default function ReportPage() {
         setDetail(null)
         setError(err instanceof ApiError ? err.message : '加载报告失败，请稍后重试。')
         setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [numericId, validId, reloadKey])
+
+  useEffect(() => {
+    if (numericId === null || !validId) return
+
+    let active = true
+    setScoreLoading(true)
+    setScoreError('')
+    auditApi
+      .score(numericId)
+      .then((data) => {
+        if (!active) return
+        setScore(data)
+        setScoreLoading(false)
+      })
+      .catch((err: unknown) => {
+        if (!active) return
+        setScore(null)
+        setScoreError(err instanceof ApiError ? err.message : '评分加载失败，请稍后重试。')
+        setScoreLoading(false)
       })
 
     return () => {
@@ -104,7 +132,12 @@ export default function ReportPage() {
               createdAt={detail?.created_at}
               itemCount={detail?.items.length}
             />
-            <ReportOverview counts={counts} />
+            <ReportOverview
+              counts={counts}
+              score={score}
+              scoreLoading={scoreLoading}
+              scoreError={scoreError}
+            />
             <ItemTable
               items={detail?.items ?? []}
               counts={counts ?? EMPTY_COUNTS}

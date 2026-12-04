@@ -37,3 +37,15 @@ export function verificationKey(status: VerificationStatus | null): Verification
   if (status === '证据校验失败') return 'fail'
   return 'pending'
 }
+
+/** ECharts 不能直接消费 Tailwind 类名，统一从 CSS 变量读取状态色。 */
+export const STATUS_COLOR_VARS: Record<AuditStatus, string> = {
+  provided: '--color-provided',
+  partial: '--color-partial',
+  missing: '--color-missing',
+  uncertain: '--color-uncertain',
+}
+
+export function readColorToken(variable: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(variable).trim()
+}

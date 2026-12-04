@@ -61,6 +61,29 @@ export interface AuditDetail extends AuditCreated {
   score: Record<string, unknown> | null
 }
 
+export interface ScoreCounts {
+  provided: number
+  partial: number
+  missing: number
+  uncertain: number
+}
+
+export interface ScoreDimension {
+  key: string
+  label: string
+  score: number | null
+  valid_count: number
+  uncertain_count: number
+}
+
+export interface AuditScore {
+  total: number | null
+  dimensions: ScoreDimension[]
+  counts: ScoreCounts
+  uncertain_count: number
+  insufficient: boolean
+}
+
 interface RequestOptions {
   timeoutMs?: number
   timeoutMessage?: string
@@ -133,6 +156,13 @@ export const auditApi = {
     return request<AuditDetail>(`/api/audit/${id}`, { method: 'GET' }, {
       timeoutMs: 15_000,
       timeoutMessage: '加载报告超时，请重试。',
+    })
+  },
+
+  score(id: number): Promise<AuditScore> {
+    return request<AuditScore>(`/api/audit/${id}/score`, { method: 'GET' }, {
+      timeoutMs: 15_000,
+      timeoutMessage: '加载评分超时，请重试。',
     })
   },
 }
