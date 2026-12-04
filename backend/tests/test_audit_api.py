@@ -112,6 +112,9 @@ def test_create_audit_success(client: TestClient, db_session: Session, monkeypat
     assert stored_input["method"] == PAYLOAD["method"]
     assert record.model_name
     assert record.prompt_version == PROMPT_VERSION
+    stored_score = json.loads(record.score_json or "{}")
+    assert stored_score["insufficient"] is True
+    assert stored_score["total"] is None
 
 
 def test_non_json_rejected_without_write(
@@ -272,8 +275,11 @@ def test_get_audit_detail_restores_record(
     assert body["method"] == PAYLOAD["method"]
     assert body["items"] == created["items"]
     assert body["questions"] == ["请补充测试气氛。"]
+    assert body["question_items"] is None
     assert body["suggestions"] == ["按原文核对参数。"]
-    assert body["score"] is None
+    assert body["score"] is not None
+    assert body["score"]["insufficient"] is True
+    assert body["score"]["total"] is None
     assert body["model_name"]
     assert body["prompt_version"] == PROMPT_VERSION
     assert body["created_at"]
@@ -321,6 +327,100 @@ def test_get_audit_score_not_found(client: TestClient) -> None:
 
     assert response.status_code == 404
     assert "不存在" in response.json()["detail"]
+
+
+def _create_with_title(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, title: str
+) -> dict[str, object]:
+    payload = _valid_payload()
+
+    async def fake_complete(system_prompt: str, user_prompt: str, temperature: float = 0.0) -> str:
+        return json.dumps(payload, ensure_ascii=False)
+
+    monkeypatch.setattr("app.services.audit_runner.complete", fake_complete)
+    return client.post("/api/audit", json={**PAYLOAD, "title": title}).json()
+
+
+def test_history_lists_newest_first(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    first = _create_with_title(client, monkeypatch, "第一条")
+    second = _create_with_title(client, monkeypatch, "第二条")
+
+    response = client.get("/api/audit/history")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body) == 2
+    assert [item["id"] for item in body] == [second["id"], first["id"]]
+    assert set(body[0]) == {"id", "title", "domain", "total", "created_at"}
+    assert body[0]["title"] == "第二条"
+    assert body[0]["domain"] == PAYLOAD["domain"]
+    assert body[0]["total"] is None
+    assert body[0]["created_at"]
+
+
+def test_history_limits_to_twenty(client: TestClient, db_session: Session) -> None:
+    for index in range(22):
+        db_session.add(
+            AuditRecord(
+                title=f"历史 {index}",
+                domain="材料科学",
+                input_json="{}",
+                result_json="{}",
+                score_json=json.dumps({"total": 50.0}),
+                questions_json="[]",
+                model_name="test-model",
+                prompt_version="v1.0.0",
+            )
+        )
+    db_session.commit()
+
+    body = client.get("/api/audit/history").json()
+
+    assert len(body) == 20
+    assert all(item["total"] == 50.0 for item in body)
+    ids = [item["id"] for item in body]
+    assert ids == sorted(ids, reverse=True)
+
+
+def test_detail_computes_legacy_score(client: TestClient, db_session: Session) -> None:
+    record = AuditRecord(
+        title="旧记录",
+        domain="材料科学",
+        input_json=json.dumps({"caption": PAYLOAD["caption"], "method": PAYLOAD["method"]}, ensure_ascii=False),
+        result_json=json.dumps(_valid_payload(), ensure_ascii=False),
+        score_json=None,
+        questions_json=json.dumps(["旧问题"], ensure_ascii=False),
+        model_name="test-model",
+        prompt_version="v1.0.0",
+    )
+    db_session.add(record)
+    db_session.commit()
+    db_session.refresh(record)
+
+    body = client.get(f"/api/audit/{record.id}").json()
+
+    assert body["score"]["insufficient"] is True
+    assert body["score"]["total"] is None
+    assert body["question_items"] is None
+    assert body["questions"] == ["请补充测试气氛。"]
+
+
+def test_detail_restores_bound_questions(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    items = _items()
+    items[2]["status"] = "partial"
+    payload = {"items": items, "questions": [], "suggestions": []}
+
+    async def fake_complete(system_prompt: str, user_prompt: str, temperature: float = 0.0) -> str:
+        return json.dumps(payload, ensure_ascii=False)
+
+    monkeypatch.setattr("app.services.audit_runner.complete", fake_complete)
+    created = client.post("/api/audit", json=PAYLOAD).json()
+    generated = client.get(f"/api/audit/{created['id']}/questions").json()
+
+    detail = client.get(f"/api/audit/{created['id']}").json()
+
+    assert detail["question_items"] == generated["items"]
+    assert detail["questions"] == [item["question"] for item in generated["items"]]
 
 
 def test_questions_generate_and_regenerate(

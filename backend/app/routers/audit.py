@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..schemas.audit_api import AuditCreated, AuditDetail, AuditRequest
+from ..schemas.audit_api import AuditCreated, AuditDetail, AuditRequest, HistoryItem
 from ..schemas.questions import QuestionsRequest, QuestionsResponse
 from ..schemas.scoring import ScoreResponse
 from ..services.audit_runner import (
@@ -14,6 +14,7 @@ from ..services.audit_runner import (
     load_audit,
     run_audit,
 )
+from ..services.history import list_history
 from ..services.llm import LLMCallError, LLMNotConfigured
 from ..services.questions import (
     generate_questions_at,
@@ -53,6 +54,11 @@ async def create_audit(payload: AuditRequest, db: Session = Depends(get_db)) -> 
         questions=result.questions,
         suggestions=result.suggestions,
     )
+
+
+@router.get("/audit/history", response_model=list[HistoryItem])
+def get_audit_history(db: Session = Depends(get_db)) -> list[HistoryItem]:
+    return list_history(db)
 
 
 @router.get("/audit/{audit_id}/score", response_model=ScoreResponse)

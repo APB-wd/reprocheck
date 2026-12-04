@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     debug: bool = False
 
-    database_url: str = f"sqlite:///{(BASE_DIR / 'reprocheck.db').as_posix()}"
+    database_url: str = "sqlite:///./audit.db"
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 

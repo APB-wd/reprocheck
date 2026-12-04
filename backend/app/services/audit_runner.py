@@ -14,6 +14,7 @@ from ..config import get_settings
 from ..models.audit_record import AuditRecord
 from ..schemas.audit import AuditParseError, AuditResult, parse_audit_json
 from ..schemas.audit_api import AuditDetail
+from ..schemas.questions import BoundQuestion
 from .evidence import FAIL as EVIDENCE_FAIL
 from .evidence import PASS as EVIDENCE_PASS
 from .evidence import validate_evidence
@@ -25,6 +26,7 @@ from .prompts import (
     build_user_prompt,
     domain_key,
 )
+from .scoring import score_items
 from .sentences import split_document
 
 logger = logging.getLogger(__name__)
@@ -94,13 +96,14 @@ async def run_audit(
             failed += 1
     logger.info("证据校验完成 items=%s 失败=%s", len(result.items), failed)
 
+    score = score_items(result.items)
     settings = get_settings()
     record = AuditRecord(
         title=title,
         domain=domain,
         input_json=json.dumps({"caption": caption, "method": method}, ensure_ascii=False),
         result_json=result.model_dump_json(),
-        score_json=None,
+        score_json=score.model_dump_json(),
         questions_json=json.dumps(result.questions, ensure_ascii=False),
         model_name=settings.llm_model,
         prompt_version=PROMPT_VERSION,
@@ -119,6 +122,38 @@ async def run_audit(
     return record, result
 
 
+def _score_payload(record: AuditRecord, result: AuditResult) -> dict[str, object]:
+    """优先读落库评分；旧记录没有 score_json 时按当前规则实时计算。"""
+    if record.score_json:
+        try:
+            data = json.loads(record.score_json)
+        except json.JSONDecodeError as exc:
+            raise AuditCorrupt(f"审计记录评分损坏（id={record.id}）。") from exc
+        if not isinstance(data, dict):
+            raise AuditCorrupt(f"审计记录评分格式异常（id={record.id}）。")
+        return data
+    return score_items(result.items).model_dump()
+
+
+def _question_items(record: AuditRecord) -> list[BoundQuestion] | None:
+    """读取 5-C 生成的绑定问题；旧格式或损坏时返回 None。"""
+    if not record.questions_json:
+        return None
+    try:
+        payload = json.loads(record.questions_json)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    raw_items = payload.get("items")
+    if not isinstance(raw_items, list):
+        return None
+    try:
+        return [BoundQuestion.model_validate(item) for item in raw_items]
+    except ValidationError:
+        return None
+
+
 def load_audit(db: Session, audit_id: int) -> AuditDetail:
     """按 id 完整还原一份历史报告；数据损坏时显式报错，不返回残缺结构。"""
     record = db.get(AuditRecord, audit_id)
@@ -128,14 +163,19 @@ def load_audit(db: Session, audit_id: int) -> AuditDetail:
     try:
         result = AuditResult.model_validate_json(record.result_json)
         input_data = json.loads(record.input_json)
-        score = json.loads(record.score_json) if record.score_json else None
     except (ValidationError, json.JSONDecodeError) as exc:
         raise AuditCorrupt(f"审计记录数据损坏（id={audit_id}）。") from exc
 
     if not isinstance(input_data, dict):
         raise AuditCorrupt(f"审计记录缺少原文（id={audit_id}）。")
-    if score is not None and not isinstance(score, dict):
-        raise AuditCorrupt(f"审计记录评分格式异常（id={audit_id}）。")
+
+    score = _score_payload(record, result)
+    question_items = _question_items(record)
+    questions = (
+        [question.question for question in question_items]
+        if question_items is not None
+        else result.questions
+    )
 
     return AuditDetail(
         id=record.id,
@@ -147,7 +187,8 @@ def load_audit(db: Session, audit_id: int) -> AuditDetail:
         caption=str(input_data.get("caption", "")),
         method=str(input_data.get("method", "")),
         items=result.items,
-        questions=result.questions,
+        questions=questions,
+        question_items=question_items,
         suggestions=result.suggestions,
         score=score,
     )

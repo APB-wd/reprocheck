@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .audit import AuditItem
+from .questions import BoundQuestion
 
 DomainLabel = Literal["材料科学", "计算机科学", "物理实验", "其他"]
 
@@ -36,6 +37,18 @@ class AuditCreated(BaseModel):
     suggestions: list[str]
 
 
+class HistoryItem(BaseModel):
+    """历史列表行：只返回摘要字段，原文与条目走详情接口。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    title: str
+    domain: str
+    total: float | None
+    created_at: datetime
+
+
 class AuditDetail(BaseModel):
     """历史报告完整还原：原文、条目与证据、问题、评分。"""
 
@@ -51,5 +64,6 @@ class AuditDetail(BaseModel):
     method: str
     items: list[AuditItem]
     questions: list[str]
+    question_items: list[BoundQuestion] | None = None
     suggestions: list[str]
     score: dict[str, object] | None = None
