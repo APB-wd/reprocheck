@@ -100,6 +100,14 @@ export interface QuestionsResponse {
   items: AuditQuestion[]
 }
 
+export interface HistoryItem {
+  id: number
+  title: string
+  domain: string
+  total: number | null
+  created_at: string
+}
+
 interface RequestOptions {
   timeoutMs?: number
   timeoutMessage?: string
@@ -195,5 +203,12 @@ export const auditApi = {
       { method: 'POST' },
       { timeoutMs: 15_000, timeoutMessage: '重新生成超时，请重试。' },
     )
+  },
+
+  history(): Promise<HistoryItem[]> {
+    return request<HistoryItem[]>('/api/audit/history', { method: 'GET' }, {
+      timeoutMs: 15_000,
+      timeoutMessage: '加载历史记录超时，请重试。',
+    })
   },
 }

@@ -1,9 +1,4 @@
-function formatTime(value?: string): string {
-  if (!value) return '审计时间 —'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '审计时间 —'
-  return `审计时间 ${date.toLocaleString('zh-CN', { hour12: false })}`
-}
+import { formatDateTime } from '../../utils/format'
 
 interface ReportHeaderProps {
   title?: string
@@ -20,7 +15,7 @@ export default function ReportHeader({ title, domain, createdAt, itemCount }: Re
           <h1 className="text-title text-ink break-words">{title ?? '未命名审计'}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-caption text-ink-muted">
             <span className="rounded-control border border-line px-2 py-0.5">{domain ?? '未选择领域'}</span>
-            <span>{formatTime(createdAt)}</span>
+            <span>审计时间 {formatDateTime(createdAt)}</span>
           </div>
         </div>
         <span className="rounded-full border border-line bg-canvas px-2.5 py-1 text-caption text-ink-muted">
