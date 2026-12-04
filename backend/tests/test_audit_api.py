@@ -286,6 +286,43 @@ def test_get_audit_detail_not_found(client: TestClient) -> None:
     assert "不存在" in response.json()["detail"]
 
 
+def test_get_audit_score(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    items = _items()
+    for item in items:
+        item["status"] = "provided"
+    payload = {"items": items, "questions": [], "suggestions": []}
+
+    async def fake_complete(system_prompt: str, user_prompt: str, temperature: float = 0.0) -> str:
+        return json.dumps(payload, ensure_ascii=False)
+
+    monkeypatch.setattr("app.services.audit_runner.complete", fake_complete)
+    created = client.post("/api/audit", json=PAYLOAD).json()
+
+    response = client.get(f"/api/audit/{created['id']}/score")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {"total", "dimensions", "counts", "uncertain_count", "insufficient"}
+    assert body["total"] == 100.0
+    assert body["insufficient"] is False
+    assert body["counts"] == {"provided": 3, "partial": 0, "missing": 0, "uncertain": 0}
+    assert body["uncertain_count"] == 0
+    assert [dimension["label"] for dimension in body["dimensions"]] == [
+        "实验参数",
+        "实验步骤",
+        "材料与设备",
+        "数据处理",
+        "图表定义",
+    ]
+
+
+def test_get_audit_score_not_found(client: TestClient) -> None:
+    response = client.get("/api/audit/999/score")
+
+    assert response.status_code == 404
+    assert "不存在" in response.json()["detail"]
+
+
 def test_get_audit_detail_corrupt_record(client: TestClient, db_session: Session) -> None:
     record = AuditRecord(
         title="损坏记录",

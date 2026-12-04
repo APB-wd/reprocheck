@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..schemas.audit_api import AuditCreated, AuditDetail, AuditRequest
+from ..schemas.scoring import ScoreResponse
 from ..services.audit_runner import (
     AuditCorrupt,
     AuditNotFound,
@@ -13,6 +14,7 @@ from ..services.audit_runner import (
     run_audit,
 )
 from ..services.llm import LLMCallError, LLMNotConfigured
+from ..services.scoring import score_items
 from ..services.sentences import SentenceSplitError
 
 router = APIRouter(prefix="/api", tags=["audit"])
@@ -45,6 +47,18 @@ async def create_audit(payload: AuditRequest, db: Session = Depends(get_db)) -> 
         questions=result.questions,
         suggestions=result.suggestions,
     )
+
+
+@router.get("/audit/{audit_id}/score", response_model=ScoreResponse)
+def get_audit_score(audit_id: int, db: Session = Depends(get_db)) -> ScoreResponse:
+    try:
+        detail = load_audit(db, audit_id)
+    except AuditNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AuditCorrupt as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    return score_items(detail.items)
 
 
 @router.get("/audit/{audit_id}", response_model=AuditDetail)
