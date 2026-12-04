@@ -329,6 +329,87 @@ def test_get_audit_score_not_found(client: TestClient) -> None:
     assert "不存在" in response.json()["detail"]
 
 
+def _named_items(entries: list[tuple[str, str]]) -> list[dict[str, object]]:
+    return [
+        {
+            "name": name,
+            "value": "",
+            "status": status,
+            "importance": "high",
+            "sentence_ids": ["CAPTION-S1"],
+            "evidence": "图 1 展示了样品的 XRD 图谱。",
+        }
+        for name, status in entries
+    ]
+
+
+def _create_named(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    title: str,
+    entries: list[tuple[str, str]],
+) -> dict[str, object]:
+    payload = {"items": _named_items(entries), "questions": [], "suggestions": []}
+
+    async def fake_complete(system_prompt: str, user_prompt: str, temperature: float = 0.0) -> str:
+        return json.dumps(payload, ensure_ascii=False)
+
+    monkeypatch.setattr("app.services.audit_runner.complete", fake_complete)
+    return client.post("/api/audit", json={**PAYLOAD, "title": title}).json()
+
+
+def test_compare_audits(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    previous = _create_named(
+        client,
+        monkeypatch,
+        "补材料前",
+        [
+            ("退火 温度", "provided"),
+            ("气体流速", "missing"),
+            ("循环次数", "missing"),
+            ("样品配比", "partial"),
+            ("反应气氛", "provided"),
+        ],
+    )
+    current = _create_named(
+        client,
+        monkeypatch,
+        "补材料后",
+        [
+            ("退火温度", "missing"),
+            ("气体流速", "provided"),
+            ("循环次数", "missing"),
+            ("样品配比", "provided"),
+            ("反应气氛", "provided"),
+        ],
+    )
+
+    response = client.get(f"/api/audit/{current['id']}/compare/{previous['id']}")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["current_id"] == current["id"]
+    assert body["prev_id"] == previous["id"]
+    assert [item["name"] for item in body["added_closed"]] == ["气体流速", "样品配比"]
+    assert [item["name"] for item in body["still_missing"]] == ["循环次数"]
+    assert [item["name"] for item in body["newly_missing"]] == ["退火温度"]
+    assert body["detail_available"] is True
+    assert body["match"] == {"matched": 5, "current_total": 5, "prev_total": 5, "ratio": 1.0}
+    assert body["note"] is None
+    assert body["counts"] == {"added_closed": 2, "still_missing": 1, "newly_missing": 1}
+    assert body["score_delta"]["total"] == {"current": 60.0, "prev": 50.0, "delta": 10.0}
+    dimensions = {item["key"]: item for item in body["score_delta"]["dimensions"]}
+    assert dimensions["parameters"]["delta"] == 0.0
+    assert dimensions["materials"]["delta"] == 50.0
+
+
+def test_compare_not_found(client: TestClient) -> None:
+    response = client.get("/api/audit/999/compare/1")
+
+    assert response.status_code == 404
+    assert "不存在" in response.json()["detail"]
+
+
 def _create_with_title(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, title: str
 ) -> dict[str, object]:

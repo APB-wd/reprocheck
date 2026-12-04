@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..schemas.audit_api import AuditCreated, AuditDetail, AuditRequest, HistoryItem
+from ..schemas.compare import CompareResponse
 from ..schemas.questions import QuestionsRequest, QuestionsResponse
 from ..schemas.scoring import ScoreResponse
 from ..services.audit_runner import (
@@ -14,6 +15,7 @@ from ..services.audit_runner import (
     load_audit,
     run_audit,
 )
+from ..services.compare import compare_audits
 from ..services.history import list_history
 from ..services.llm import LLMCallError, LLMNotConfigured
 from ..services.questions import (
@@ -103,6 +105,18 @@ def regenerate_audit_questions(
 ) -> QuestionsResponse:
     try:
         return regenerate_questions(db, audit_id)
+    except AuditNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AuditCorrupt as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.get("/audit/{audit_id}/compare/{prev_id}", response_model=CompareResponse)
+def compare_audit(
+    audit_id: int, prev_id: int, db: Session = Depends(get_db)
+) -> CompareResponse:
+    try:
+        return compare_audits(db, audit_id, prev_id)
     except AuditNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except AuditCorrupt as exc:
